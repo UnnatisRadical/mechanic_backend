@@ -34,54 +34,34 @@ export const addExpense = (req, res) => {
   }
 
   db.query(
-    `SELECT * FROM expenses WHERE admin_id = ? AND LOWER(expense_name) = LOWER(?)`,
-    [adminId, expenseName],
-    (checkError, checkResult) => {
-      if (checkError) {
+    `INSERT INTO expenses
+     (admin_id, payee_name, expense_name, amount, payment_method, status, description, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [adminId, payeeName, expenseName, parseFloat(amount), paymentMethod, status, description, date || new Date().toISOString()],
+    (error, result) => {
+      if (error) {
         return res.status(500).json({
           success: false,
-          message: "Failed to verify expense name"
-        });
-      }
-
-      if (checkResult.length > 0) {
-        return res.status(400).json({
-          success: false,
-          message: "An expense with this name already exists"
+          message: "Failed to save expense"
         });
       }
 
       db.query(
-        `INSERT INTO expenses 
-         (admin_id, payee_name, expense_name, amount, payment_method, status, description, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [adminId, payeeName, expenseName, parseFloat(amount), paymentMethod, status, description, date || new Date().toISOString()],
-        (error, result) => {
-          if (error) {
+        `SELECT * FROM expenses WHERE id = ?`,
+        [result.insertId],
+        (selectError, selectResult) => {
+          if (selectError || selectResult.length === 0) {
             return res.status(500).json({
               success: false,
-              message: "Failed to save expense"
+              message: "Expense saved but failed to retrieve details"
             });
           }
 
-          db.query(
-            `SELECT * FROM expenses WHERE id = ?`,
-            [result.insertId],
-            (selectError, selectResult) => {
-              if (selectError || selectResult.length === 0) {
-                return res.status(500).json({
-                  success: false,
-                  message: "Expense saved but failed to retrieve details"
-                });
-              }
-
-              res.status(201).json({
-                success: true,
-                message: "Expense added successfully",
-                data: selectResult[0]
-              });
-            }
-          );
+          res.status(201).json({
+            success: true,
+            message: "Expense added successfully",
+            data: selectResult[0]
+          });
         }
       );
     }
