@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { OAuth2Client } from 'google-auth-library';
+import { sendFirstLoginWelcomeEmail } from "../services/firstLoginWelcomeEmail.js";
 
 dotenv.config();
 
@@ -29,6 +30,11 @@ export const googleSignIn = async (req, res) => {
         db.query("UPDATE admins SET profile_url = ? WHERE id = ?", [profile_url, admin.id]);
 
         const token = jwt.sign({ id: admin.id }, process.env.SECRET_KEY, { expiresIn: "24h" });
+        if (admin.email_status === "pending") {
+          sendFirstLoginWelcomeEmail(admin).catch((emailError) => {
+            console.error("Could not send first-login welcome email:", emailError);
+          });
+        }
 
         return res.json({
           success: true,
@@ -46,8 +52,17 @@ export const googleSignIn = async (req, res) => {
               if (insertErr) return res.status(500).json({ message: insertErr.message });
 
               db.query("SELECT * FROM admins WHERE id = ?", [insertResult.insertId], (fetchErr, newAdmin) => {
+                if (fetchErr) {
+                  return res.status(500).json({ message: "Could not load the newly created admin." });
+                }
                 const adminData = newAdmin[0];
+                if (!adminData) {
+                  return res.status(500).json({ message: "Newly created admin was not found." });
+                }
                 const token = jwt.sign({ id: adminData.id }, process.env.SECRET_KEY, { expiresIn: "24h" });
+                sendFirstLoginWelcomeEmail(adminData).catch((emailError) => {
+                  console.error("Could not send first-login welcome email:", emailError);
+                });
 
                 return res.json({
                   success: true,
