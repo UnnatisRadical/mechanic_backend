@@ -10,7 +10,7 @@ dotenv.config();
 const googleClient = new OAuth2Client(process.env.GOOGLE_WEB_CLIENT_ID);
 
 export const googleSignIn = async (req, res) => {
-  const { idToken, shop_name, contact } = req.body;
+  const { idToken, shop_name, contact, country, country_code, currency } = req.body;
 
   try {
     const ticket = await googleClient.verifyIdToken({
@@ -46,8 +46,18 @@ export const googleSignIn = async (req, res) => {
       } else {
         if (shop_name && contact) {
           db.query(
-            "INSERT INTO admins (shop_name, firstName, lastName, email, contact, profile_url, currency) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [shop_name, firstName, lastName, email, contact, profile_url, "USD"],
+            "INSERT INTO admins (shop_name, firstName, lastName, email, contact, profile_url, currency, country, country_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+              shop_name,
+              firstName,
+              lastName,
+              email,
+              contact,
+              profile_url,
+              currency || "USD",
+              country || null,
+              country_code || null,
+            ],
             (insertErr, insertResult) => {
               if (insertErr) return res.status(500).json({ message: insertErr.message });
 
