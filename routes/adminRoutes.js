@@ -8,15 +8,16 @@ import {
   googleSignIn,
   deleteAdminAccount,
   verifyAdminBeforeDelete,
-  updatePremiumStatus,
-  updatePremiumStatusPUT,
   updateInvoiceNumberFormat,
-  getSubscriptionAnalytics,
-  getFreeTrialUsers,
-  getPremiumUsers,
-  getExpiredSubscriptions,
-  getSubscriptionHistory,
-  getSubscriptionTimeline,
+  // SUBSCRIPTION TEMPORARILY HIDDEN:
+  // updatePremiumStatus,
+  // updatePremiumStatusPUT,
+  // getSubscriptionAnalytics,
+  // getFreeTrialUsers,
+  // getPremiumUsers,
+  // getExpiredSubscriptions,
+  // getSubscriptionHistory,
+  // getSubscriptionTimeline,
 } from "../controllers/adminController.js";
 import { verifyToken } from "../middleware/authMiddleware.js";
 
@@ -28,9 +29,9 @@ router.get("/protected", verifyToken, (req, res) => {
 });
 
 // ============================================
-// SUBSCRIPTION MANAGEMENT ROUTES (ORDER MATTERS!)
+// SUBSCRIPTION MANAGEMENT ROUTES (TEMPORARILY HIDDEN)
 // ============================================
-
+/*
 // History and analytics routes FIRST (before :id routes)
 router.get("/analytics/subscriptions", getSubscriptionAnalytics);
 router.get("/analytics/trial-users", getFreeTrialUsers);
@@ -42,6 +43,7 @@ router.get("/subscription-timeline/:adminId", getSubscriptionTimeline);
 // Premium status update routes
 router.put("/premium", updatePremiumStatus);
 router.put("/premium/:adminId", updatePremiumStatusPUT); // Alternative PUT with ID in path
+*/
 
 // ============================================
 // OTHER ADMIN ROUTES
