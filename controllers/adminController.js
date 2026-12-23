@@ -8,6 +8,18 @@ import { sendFirstLoginWelcomeEmail } from "../services/firstLoginWelcomeEmail.j
 dotenv.config();
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_WEB_CLIENT_ID);
+const LANGUAGES = [
+  "English",
+  "Hindi",
+  "Spanish",
+  "French",
+  "German",
+  "Arabic",
+  "Portuguese",
+  "Chinese",
+  "Japanese",
+  "Indonesian",
+];
 
 export const googleSignIn = async (req, res) => {
   const { idToken, shop_name, contact, country, country_code, currency } = req.body;
@@ -220,7 +232,7 @@ export const getAdminSettings = async (req, res) => {
   try {
     const adminId = req.params.id;
     db.query(
-      "SELECT currency, country, country_code, invoice_format FROM admins WHERE id = ?",
+      "SELECT currency, country, country_code, language, invoice_format FROM admins WHERE id = ?",
       [adminId],
       (err, results) => {
         if (err) return res.status(500).json({ message: "Database error" });
@@ -236,12 +248,19 @@ export const getAdminSettings = async (req, res) => {
 
 export const updateAdminSettings = async (req, res) => {
   const adminId = req.params.id;
-  const { currency, country, country_code } = req.body;
+  const { currency, country, country_code, language } = req.body;
+
+  if (language !== undefined && !LANGUAGES.includes(language)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid language",
+    });
+  }
 
   try {
     const currentSettings = await new Promise((resolve, reject) => {
       db.query(
-        "SELECT currency, country, country_code FROM admins WHERE id = ?",
+        "SELECT currency, country, country_code, language FROM admins WHERE id = ?",
         [adminId],
         (err, results) => {
           if (err) reject(err);
@@ -258,14 +277,16 @@ export const updateAdminSettings = async (req, res) => {
       currency: currency || currentSettings.currency,
       country: country || currentSettings.country,
       country_code: country_code || currentSettings.country_code,
+      language: language || currentSettings.language || "English",
     };
 
     db.query(
-      "UPDATE admins SET currency = ?, country = ?, country_code = ? WHERE id = ?",
+      "UPDATE admins SET currency = ?, country = ?, country_code = ?, language = ? WHERE id = ?",
       [
         updateValues.currency,
         updateValues.country,
         updateValues.country_code,
+        updateValues.language,
         adminId,
       ],
       (err, result) => {
